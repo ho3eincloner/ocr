@@ -12,7 +12,7 @@ PDF to Image Conversion
 Converts PDF pages into high-quality PNG images using pdf2image.
 
 OCR Text Extraction
-Uses Tesseract OCR (Persian + English) to extract text and bounding box data.
+Uses Tesseract with the Persian (`fas`) language model to extract text and bounding boxes.
 
 JSON Output Generator
 Automatically organizes extracted text into structured JSON files.
@@ -78,21 +78,31 @@ Generate JSON output
 
 Log any errors automatically
 
-📄 Example Output (JSON)
-{
-  "file": "document.pdf",
-  "pages": [
-    {
-      "page_number": 1,
-      "text": "Extracted text goes here...",
-      "blocks": [...]
-    }
-  ]
-}
+## Output and restart behavior
+
+New runs write a separate directory for each source and input version:
+
+```text
+OUTPUT_FOLDER/<relative input folder>/.ocr-results/<full input filename>/<size>-<mtime_ns>/
+  page1.json
+  page1.png
+  ...
+  complete.json
+```
+
+Each page JSON keeps the existing array format: OCR blocks followed by page metadata with the PNG path in `page_url`. Consumers should only use a run with `complete.json`, which records the input fingerprint and page count. A source is skipped only if the corresponding marker and all page JSON/PNG files exist.
+
+If processing fails or is interrupted, the run is left incomplete. After fixing the error or allowing the copy to finish, restart the watcher (its startup scan retries incomplete inputs) or move the file into the watched folder again. A modified input gets a separate output directory. Neither old version directories nor legacy flat outputs are deleted. Consumers using the former flat output paths must update their paths before switching to this release.
+
+Run the completion regression tests without OCR dependencies:
+
+```bash
+python -m unittest -v test_completion
+```
 
 📌 Notes
 
-Supports Persian (Farsi) and English OCR.
+The current OCR configuration uses Persian (`fas`).
 
 Designed for fully automated document-processing pipelines.
 
@@ -103,3 +113,4 @@ Easy to extend with database storage, APIs, or cloud integration.
 Hosein Elyasi
 Python Developer & Automation Engineer
 GitHub: https://github.com/ho3eincloner
+
