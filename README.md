@@ -1,105 +1,54 @@
-📘 OCR Automation Pipeline
+# OCR Automation Pipeline
 
-A Python-based OCR automation project that continuously monitors an input directory, converts PDF files to images, extracts text using Tesseract OCR, and generates structured JSON outputs.
-This system is designed for organizations that need automated text extraction, document processing, and error logging in real time.
+A personal Python OCR prototype for watched folders: it accepts PDF and common image files, renders PDF pages, preprocesses images, and exports OCR blocks to per-page JSON files.
 
-🚀 Features
+## Current implementation
 
-Automated Folder Watching
-Monitors an input folder and triggers processing as soon as a new PDF file appears.
+- Scans the configured input folder recursively on startup, then monitors created and moved files.
+- Accepts PDF, PNG, JPG and JPEG. PDF pages are rendered with Poppler at 300 DPI.
+- Uses OpenCV, Pillow and NumPy for preprocessing and calls Tesseract through pytesseract.
+- The current OCR call uses `lang="fas"` (Persian). English OCR is not configured in this revision.
+- Exports per-page structured JSON and PNG page images. Extraction failures that are handled by the script are logged.
 
-PDF to Image Conversion
-Converts PDF pages into high-quality PNG images using pdf2image.
+## Prerequisites and setup
 
-OCR Text Extraction
-Uses Tesseract OCR (Persian + English) to extract text and bounding box data.
+Use an isolated test folder and a Windows Python environment. The current source contains Windows-specific paths and duplicate configuration blocks.
 
-JSON Output Generator
-Automatically organizes extracted text into structured JSON files.
+1. Install Tesseract OCR with Persian (`fas`) language data, and install Poppler with its command-line tools. Verify they are installed:
+   ```console
+   tesseract --version
+   tesseract --list-langs
+   pdftoppm -v
+   ```
+   Confirm `fas` is listed.
+2. Create and activate a virtual environment and install the Python imports declared by this source:
+   ```powershell
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   python -m pip install -r requirements.txt
+   ```
+   The dependency names are derived from imports in `main.py`; exact versions are not pinned or compatibility-tested in this revision. Record the verified versions in your environment before claiming reproducibility.
+3. In a **separate working copy**, review both configuration blocks in `main.py`. Set `TESSERACT_EXE` to the installed executable, `POPPLER_BIN` to the Poppler binaries directory, and `INPUT_FOLDER` / `OUTPUT_FOLDER` to distinct scratch folders. Both blocks must reflect the intended paths; the module creates output folders during import.
+4. Put a synthetic test PDF or image in the input folder and run:
+   ```powershell
+   python main.py
+   ```
+   The script processes existing files and then watches the folder until Ctrl+C.
 
-Error Handling & Logging
-Logs all processing errors into a dedicated log directory.
+## Output format
 
-Fully Automated Workflow
-No manual interaction required — just drop a PDF file into the input folder.
+JSON output is per page (`<basename>_pageN.json`). It is a list of OCR block objects and a final page-metadata object, not a single document object. Blocks may contain `parts`, `lines`, text and bounding boxes. The page metadata contains `page_url`, dimensions, page type, title-page flag and an angle field. PNG files are written to the shared `images` folder, and handled errors are written under `log`.
 
-🛠️ Technologies Used
+## Known limitations and scope
 
-Python 3.x
+- This is a prototype, not a validated production OCR system. No measured OCR accuracy or language benchmark is included.
+- The current `probability` and per-word confidence values are hardcoded to 0.95; they are placeholders, not measured Tesseract confidence.
+- PDF skipping is based on whether a prefix-matching JSON file exists, not complete page reconciliation. A partial prior run can therefore be skipped; do not treat it as robust resume.
+- PNG files share a basename-based output directory, so identically named inputs in separate folders can collide. Use unique names and isolated test output.
+- A one-second watcher delay is not proof that an input file is fully written. Use complete copies in the test folder. Large files, corrupted input, resource limits and interrupted processing need independent tests.
+- The duplicate configuration and preprocessing definitions remain in the current source. No source algorithm changes are included in this documentation revision.
 
-pdf2image
+## Author
 
-OpenCV (cv2)
-
-Tesseract OCR
-
-Watchdog
-
-Pillow (PIL)
-
-NumPy
-
-📂 Project Structure
-ocr/
-│
-├── main.py                   # Main automation script
-├── .idea/                    # IDE project settings
-├── input/                    # Drop PDF files here
-├── output/                   # Contains JSON + processed files
-└── logs/                     # Stores all error logs
-
-⚙️ Installation
-1️⃣ Install required Python packages:
-pip install -r requirements.txt
-
-2️⃣ Install Tesseract OCR
-
-Make sure Tesseract is installed and update the script paths accordingly:
-
-TESSERACT_EXE = r"E:\path\to\tesseract.exe"
-POPPLER_BIN = r"E:\path\to\poppler\bin"
-
-▶️ How to Run
-
-Run the main script:
-
-python main.py
-
-
-Then simply place your PDF files inside the input folder.
-
-The application will:
-
-Convert PDF → PNG
-
-Extract text
-
-Generate JSON output
-
-Log any errors automatically
-
-📄 Example Output (JSON)
-{
-  "file": "document.pdf",
-  "pages": [
-    {
-      "page_number": 1,
-      "text": "Extracted text goes here...",
-      "blocks": [...]
-    }
-  ]
-}
-
-📌 Notes
-
-Supports Persian (Farsi) and English OCR.
-
-Designed for fully automated document-processing pipelines.
-
-Easy to extend with database storage, APIs, or cloud integration.
-
-👤 Author
-
-Hosein Elyasi
-Python Developer & Automation Engineer
+Hossein Elyasi — Python development and document automation.
 GitHub: https://github.com/ho3eincloner
