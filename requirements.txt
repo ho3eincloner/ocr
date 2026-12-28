@@ -1,0 +1,8 @@
+# Unpinned import-derived dependencies; native Tesseract and Poppler are separate.
+# Exact compatibility and version locking remain to be verified.
+opencv-python
+numpy
+pytesseract
+pdf2image
+watchdog
+Pillow
